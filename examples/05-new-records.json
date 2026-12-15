@@ -1,0 +1,72 @@
+{
+  "name": "4allDB: react to new records",
+  "nodes": [
+    {
+      "id": "4allDB Trigger",
+      "name": "4allDB Trigger",
+      "type": "@apolosan/n8n-nodes-4alldb.fourAllDbTrigger",
+      "typeVersion": 1,
+      "parameters": {
+        "collection": {
+          "__rl": true,
+          "mode": "name",
+          "value": "books"
+        },
+        "event": "created",
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        }
+      },
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Next Step",
+      "name": "Next Step",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "id": "note",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -260
+      ],
+      "parameters": {
+        "content": "## 4allDB: react to new records\nActivate the workflow: it starts when records are created in \"books\".",
+        "width": 560,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "4allDB Trigger": {
+      "main": [
+        [
+          {
+            "node": "Next Step",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

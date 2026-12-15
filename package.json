@@ -1,0 +1,39 @@
+{
+  "name": "@apolosan/n8n-nodes-4alldb",
+  "version": "0.1.0",
+  "description": "n8n nodes for 4alldb: documents, semantic search, graph and binaries over its HTTP API",
+  "license": "MIT",
+  "homepage": "https://github.com/4alldb/n8n-nodes-4alldb#readme",
+  "keywords": ["n8n-community-node-package", "4alldb"],
+  "author": { "name": "Einar César Santos", "email": "admin@4alldb.com" },
+  "repository": { "type": "git", "url": "https://github.com/4alldb/n8n-nodes-4alldb.git" },
+  "scripts": {
+    "build": "n8n-node build",
+    "build:watch": "tsc --watch",
+    "dev": "n8n-node dev",
+    "lint": "n8n-node lint",
+    "lint:fix": "n8n-node lint --fix",
+    "test": "npm run build && node --test test/unit.test.mjs test/docs.test.mjs",
+    "release": "n8n-node release",
+    "prepublishOnly": "n8n-node prerelease"
+  },
+  "publishConfig": { "access": "public" },
+  "files": ["dist", "!dist/tsconfig.tsbuildinfo"],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": ["dist/credentials/FourAllDbApi.credentials.js"],
+    "nodes": [
+      "dist/nodes/FourAllDb/FourAllDb.node.js",
+      "dist/nodes/FourAllDbTrigger/FourAllDbTrigger.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@n8n/node-cli": "1.5.6",
+    "eslint": "9.32.0",
+    "prettier": "3.6.2",
+    "release-it": "^21.1.0",
+    "typescript": "5.9.2"
+  },
+  "peerDependencies": { "n8n-workflow": "*" }
+}

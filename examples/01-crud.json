@@ -1,0 +1,200 @@
+{
+  "name": "4allDB: create, read, update, delete",
+  "nodes": [
+    {
+      "id": "Start",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Create Collection",
+      "name": "Create Collection",
+      "type": "@apolosan/n8n-nodes-4alldb.fourAllDb",
+      "typeVersion": 1,
+      "parameters": {
+        "resource": "collection",
+        "operation": "create",
+        "name": "books",
+        "ifNotExists": true
+      },
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "id": "Create Record",
+      "name": "Create Record",
+      "type": "@apolosan/n8n-nodes-4alldb.fourAllDb",
+      "typeVersion": 1,
+      "parameters": {
+        "resource": "record",
+        "operation": "create",
+        "collection": {
+          "__rl": true,
+          "mode": "name",
+          "value": "books"
+        },
+        "document": "{\"title\": \"Dune\", \"year\": 1965}",
+        "note": "Politics and ecology on a desert planet.",
+        "graph": "SET self:Book MERGE (a:Author {name: 'Frank Herbert'}) CREATE (self)-[:WRITTEN_BY]->(a)"
+      },
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "id": "Get Record",
+      "name": "Get Record",
+      "type": "@apolosan/n8n-nodes-4alldb.fourAllDb",
+      "typeVersion": 1,
+      "parameters": {
+        "resource": "record",
+        "operation": "get",
+        "collection": {
+          "__rl": true,
+          "mode": "name",
+          "value": "books"
+        },
+        "recordId": "={{ $('Create Record').item.json.id }}"
+      },
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "id": "Update Record",
+      "name": "Update Record",
+      "type": "@apolosan/n8n-nodes-4alldb.fourAllDb",
+      "typeVersion": 1,
+      "parameters": {
+        "resource": "record",
+        "operation": "update",
+        "collection": {
+          "__rl": true,
+          "mode": "name",
+          "value": "books"
+        },
+        "selection": "id",
+        "recordId": "={{ $('Create Record').item.json.id }}",
+        "set": {
+          "field": [
+            {
+              "field": "year",
+              "type": "number",
+              "value": "1966"
+            }
+          ]
+        }
+      },
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "id": "Delete Record",
+      "name": "Delete Record",
+      "type": "@apolosan/n8n-nodes-4alldb.fourAllDb",
+      "typeVersion": 1,
+      "parameters": {
+        "resource": "record",
+        "operation": "delete",
+        "collection": {
+          "__rl": true,
+          "mode": "name",
+          "value": "books"
+        },
+        "selection": "id",
+        "recordId": "={{ $('Create Record').item.json.id }}"
+      },
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "id": "note",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -260
+      ],
+      "parameters": {
+        "content": "## 4allDB: create, read, update, delete\nPick your 4allDB credential in each node and run.",
+        "width": 560,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Create Collection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Collection": {
+      "main": [
+        [
+          {
+            "node": "Create Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Record": {
+      "main": [
+        [
+          {
+            "node": "Get Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Record": {
+      "main": [
+        [
+          {
+            "node": "Update Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Record": {
+      "main": [
+        [
+          {
+            "node": "Delete Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

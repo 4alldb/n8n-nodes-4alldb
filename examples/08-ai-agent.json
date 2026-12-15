@@ -1,0 +1,120 @@
+{
+  "name": "4allDB: AI agent with a search tool",
+  "nodes": [
+    {
+      "id": "Start",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "AI Agent",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "parameters": {
+        "promptType": "define",
+        "text": "What do our books say about desert politics?",
+        "options": {}
+      },
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "id": "Chat Model",
+      "name": "Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "parameters": {
+        "options": {}
+      },
+      "position": [
+        160,
+        220
+      ]
+    },
+    {
+      "id": "Search Books",
+      "name": "Search Books",
+      "type": "@apolosan/n8n-nodes-4alldb.fourAllDbTool",
+      "typeVersion": 1,
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Search the books by meaning",
+        "resource": "record",
+        "operation": "search",
+        "collection": {
+          "__rl": true,
+          "mode": "name",
+          "value": "books"
+        },
+        "searchText": "={{ $fromAI('query', 'What to search for') }}",
+        "limit": 5
+      },
+      "position": [
+        340,
+        220
+      ]
+    },
+    {
+      "id": "note",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -260
+      ],
+      "parameters": {
+        "content": "## AI agent\nUse a credential of a **read** user (Enterprise). Add your chat model credential.",
+        "width": 560,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Books": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "node": "@apolosan/n8n-nodes-4alldb.fourAllDbTrigger",
+  "nodeVersion": "1.0",
+  "codexVersion": "1.0",
+  "categories": ["Data & Storage", "Development"],
+  "alias": ["4alldb", "database", "vector", "semantic search", "graph", "cypher"],
+  "resources": {
+    "credentialDocumentation": [{ "url": "https://github.com/4alldb/n8n-nodes-4alldb#credentials" }],
+    "primaryDocumentation": [{ "url": "https://github.com/4alldb/n8n-nodes-4alldb#readme" }]
+  }
+}

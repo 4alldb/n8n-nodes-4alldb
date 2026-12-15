@@ -1,0 +1,70 @@
+{
+  "name": "4allDB: nightly backup",
+  "nodes": [
+    {
+      "id": "Every Night",
+      "name": "Every Night",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 2
+            }
+          ]
+        }
+      },
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Backup",
+      "name": "Backup",
+      "type": "@apolosan/n8n-nodes-4alldb.fourAllDb",
+      "typeVersion": 1,
+      "parameters": {
+        "resource": "administration",
+        "operation": "backup",
+        "directory": "=/var/backups/4alldb/{{ $now.toFormat(\"yyyy-MM-dd\") }}"
+      },
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "id": "note",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -260
+      ],
+      "parameters": {
+        "content": "## 4allDB: nightly backup\nThe directory is on the 4allDB server. Each run needs a new or empty one.",
+        "width": 560,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "Every Night": {
+      "main": [
+        [
+          {
+            "node": "Backup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

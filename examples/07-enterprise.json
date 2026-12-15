@@ -1,0 +1,122 @@
+{
+  "name": "4allDB Enterprise: database and user",
+  "nodes": [
+    {
+      "id": "Start",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Create Database",
+      "name": "Create Database",
+      "type": "@apolosan/n8n-nodes-4alldb.fourAllDb",
+      "typeVersion": 1,
+      "parameters": {
+        "resource": "database",
+        "operation": "create",
+        "name": "sales"
+      },
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "id": "Create User",
+      "name": "Create User",
+      "type": "@apolosan/n8n-nodes-4alldb.fourAllDb",
+      "typeVersion": 1,
+      "parameters": {
+        "resource": "user",
+        "operation": "create",
+        "username": "ana",
+        "password": "",
+        "role": "read"
+      },
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "id": "Grant",
+      "name": "Grant",
+      "type": "@apolosan/n8n-nodes-4alldb.fourAllDb",
+      "typeVersion": 1,
+      "parameters": {
+        "resource": "user",
+        "operation": "grant",
+        "username": "ana",
+        "databaseName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "sales"
+        },
+        "role": "write"
+      },
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "id": "note",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -260
+      ],
+      "parameters": {
+        "content": "## 4allDB Enterprise: database and user\nNeeds 4allDB Enterprise. Type a password (12+ characters) in \"Create User\" before running.",
+        "width": 560,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Create Database",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Database": {
+      "main": [
+        [
+          {
+            "node": "Create User",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create User": {
+      "main": [
+        [
+          {
+            "node": "Grant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

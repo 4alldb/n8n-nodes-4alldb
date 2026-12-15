@@ -1,0 +1,62 @@
+{
+  "name": "4allDB: query the graph",
+  "nodes": [
+    {
+      "id": "Start",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Query Graph",
+      "name": "Query Graph",
+      "type": "@apolosan/n8n-nodes-4alldb.fourAllDb",
+      "typeVersion": 1,
+      "parameters": {
+        "resource": "graph",
+        "operation": "query",
+        "cypher": "MATCH (b:Book)-[:WRITTEN_BY]->(a:Author) RETURN a.name AS author, count(b) AS books"
+      },
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "id": "note",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -260
+      ],
+      "parameters": {
+        "content": "## 4allDB: query the graph\nRelationships written with the records can be queried with Cypher.",
+        "width": 560,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Query Graph",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

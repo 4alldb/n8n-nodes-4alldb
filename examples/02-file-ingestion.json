@@ -1,0 +1,97 @@
+{
+  "name": "4allDB: ingest files",
+  "nodes": [
+    {
+      "id": "Start",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Read Files",
+      "name": "Read Files",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "/home/node/.n8n-files/*.pdf",
+        "options": {}
+      },
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "id": "Create Record",
+      "name": "Create Record",
+      "type": "@apolosan/n8n-nodes-4alldb.fourAllDb",
+      "typeVersion": 1,
+      "parameters": {
+        "resource": "record",
+        "operation": "create",
+        "collection": {
+          "__rl": true,
+          "mode": "name",
+          "value": "documents"
+        },
+        "document": "={{ JSON.stringify({ title: $binary.data.fileName }) }}",
+        "note": "={{ \"File \" + $binary.data.fileName }}",
+        "graph": "SET self:Document",
+        "attachBinary": true,
+        "binaryProperty": "data"
+      },
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "id": "note",
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -260
+      ],
+      "parameters": {
+        "content": "## 4allDB: ingest files\nReads files from the n8n files folder and stores each one with a searchable note.",
+        "width": 560,
+        "height": 200
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Files": {
+      "main": [
+        [
+          {
+            "node": "Create Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
