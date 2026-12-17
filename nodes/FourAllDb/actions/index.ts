@@ -9,6 +9,8 @@ import {
 } from './admin';
 import { binary } from './binary';
 import { notice, type Operation, type Resource } from './common';
+import { discoveryResource } from './discovery';
+import { evidenceResource } from './evidence';
 import { record } from './record';
 import {
 	collectionResource,
@@ -23,7 +25,9 @@ export const resources: Resource[] = [
 	binary,
 	collectionResource,
 	databaseResource,
+	discoveryResource,
 	dumpResource,
+	evidenceResource,
 	graphResource,
 	indexResource,
 	maskResource,

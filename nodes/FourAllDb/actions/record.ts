@@ -25,7 +25,7 @@ import {
 } from './common';
 
 const MODEL_NOTICE = notice(
-	'Every record has a Document (JSON), a Note (text that is searched by meaning) and a Graph (Cypher that must mention "self"). The label "Record" is reserved.',
+	'Every record has a Document (JSON), a Note (text that is searched by meaning) and a Graph (Cypher that mentions "self"; omitted, 4allDB 0.4 generates it from the record). The label "Record" is reserved.',
 	'modelNotice',
 );
 
@@ -44,11 +44,12 @@ const noteProperty = text('Note', 'note', 'e.g. A novel about ecology on a deser
 	description: 'Text searched by meaning and by words. Up to 1 MiB.',
 });
 
-const graphProperty = text('Graph', 'graph', 'e.g. SET self:Book', {
-	default: 'SET self:Item',
+const graphProperty = text('Graph', 'graph', 'e.g. SET self:Book (empty = generated graph)', {
+	default: '',
+	required: false,
 	typeOptions: { rows: 3 },
 	description:
-		'Cypher that mentions "self", e.g. SET self:Book MERGE (a:Author {name: \'Frank Herbert\'}) CREATE (self)-[:WRITTEN_BY]->(a)',
+		'Cypher that mentions "self". Empty stores the generated graph (4allDB 0.4+); with a Graph, the generated part only complements it.',
 });
 
 const recordId = text('Record ID', 'recordId', 'e.g. 018f3c2e-7a41-7c3b-9d52-4e8a1b6f0c27');
@@ -165,7 +166,12 @@ async function search(ctx: Ctx): Promise<INodeExecutionData[]> {
 	const top = int(ctx.get('topK', 100), 'Top K', 1);
 	const near = `NOTE NEAR ${p.add(ctx.get('searchText'))} USING ${mode} MIN SCORE ${minScore} TOP ${top}`;
 	const pattern = ctx.get('graphMatch', '').trim();
-	const filter = conditionOf(ctx, p, [near, ...(pattern ? [`GRAPH MATCH ${pattern}`] : [])]);
+	const withDerived = ctx.get<boolean>('withDerived', false);
+	if (withDerived && !pattern) throw ctx.fail('Use Derived Graph needs a Graph Match pattern');
+	const filter = conditionOf(ctx, p, [
+		near,
+		...(pattern ? [`GRAPH MATCH ${pattern}${withDerived ? ' WITH DERIVED' : ''}`] : []),
+	]);
 	const limit = int(ctx.get('limit', 10), 'Limit', 1);
 	return recordItems(
 		ctx,
@@ -255,7 +261,12 @@ async function update(ctx: Ctx): Promise<INodeExecutionData[]> {
 			actions.push(`REPLACE DOC ${p.add(coerce(changes.replaceDocument, 'json'))}`);
 		}
 		if (changes.note) actions.push(`NOTE ${p.add(changes.note)}`);
-		if (changes.graph) actions.push(`GRAPH ${p.add(changes.graph)}`);
+		if (changes.graph) {
+			let graph = `GRAPH ${p.add(changes.graph)}`;
+			if (changes.graphRequireMatch) graph += ' REQUIRE MATCH';
+			if (changes.graphNoAuto) graph += ' NO AUTO';
+			actions.push(graph);
+		}
 		if (!actions.length) throw ctx.fail('Nothing to change: set a field, a note or a graph');
 		const version = changes.ifVersion ? ` IF VERSION ${int(changes.ifVersion, 'If Version', 1)}` : '';
 		// UPDATE takes "ID $x" / "WHERE ..." between the scope and IF VERSION; ALL is the same.
@@ -289,8 +300,18 @@ async function create(fn: IExecuteFunctions): Promise<INodeExecutionData[]> {
 					throw ctx.fail('Records of one statement must go to the same collection');
 				}
 				const document = coerce(ctx.get('document'), 'json');
-				let record = `DOC ${p.add(document)} NOTE ${p.add(ctx.get('note'))} GRAPH ${p.add(ctx.get('graph'))}`;
-				if (ctx.get<boolean>('requireMatch', false)) record += ' REQUIRE MATCH';
+				const graph = String(ctx.get('graph', '') ?? '').trim();
+				const requireMatch = ctx.get<boolean>('requireMatch', false);
+				const noAuto = ctx.get<boolean>('noAuto', false);
+				if (!graph && (requireMatch || noAuto)) {
+					throw ctx.fail('Require Graph Match and Disable Generated Graph need a Graph text');
+				}
+				let record = `DOC ${p.add(document)} NOTE ${p.add(ctx.get('note'))}`;
+				if (graph) {
+					record += ` GRAPH ${p.add(graph)}`;
+					if (requireMatch) record += ' REQUIRE MATCH';
+					if (noAuto) record += ' NO AUTO';
+				}
 				if (ctx.get<boolean>('attachBinary', false)) {
 					const upload = await uploadProperty(fn, i);
 					uploads.push(upload.upload);
@@ -352,6 +373,13 @@ export const record: Resource = {
 					type: 'boolean',
 					default: false,
 					description: 'Whether to fail if a MATCH in the graph finds nothing',
+				},
+				{
+					displayName: 'Disable Generated Graph',
+					name: 'noAuto',
+					type: 'boolean',
+					default: false,
+					description: 'Whether to skip the generated graph that complements a written Graph',
 				},
 				{
 					displayName: 'Records per Statement',
@@ -481,6 +509,14 @@ export const record: Resource = {
 					description:
 						'Cypher pattern. It is part of the statement: do not build it from untrusted data.',
 				},
+				{
+					displayName: 'Use Derived Graph',
+					name: 'withDerived',
+					type: 'boolean',
+					default: false,
+					description:
+						'Whether Graph Match also sees the HAS_FIELD links implied by active discovery rules',
+				},
 				...conditionProperties,
 				...outputProperties,
 			],
@@ -546,6 +582,13 @@ export const record: Resource = {
 					placeholder: 'Add Change',
 					options: [
 						{
+							displayName: 'Disable Generated Graph',
+							name: 'graphNoAuto',
+							type: 'boolean',
+							default: false,
+							description: 'Whether to skip the generated graph that complements the new graph',
+						},
+						{
 							displayName: 'Graph',
 							name: 'graph',
 							type: 'string',
@@ -572,6 +615,13 @@ export const record: Resource = {
 							name: 'replaceDocument',
 							type: 'json',
 							default: '{}',
+						},
+						{
+							displayName: 'Require Graph Match',
+							name: 'graphRequireMatch',
+							type: 'boolean',
+							default: false,
+							description: 'Whether to fail if a MATCH in the new graph finds nothing',
 						},
 					],
 				},

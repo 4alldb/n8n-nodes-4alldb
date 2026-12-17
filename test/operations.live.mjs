@@ -95,10 +95,11 @@ test('every operation of the community set', async () => {
 	for (const extra of [{}, { returnAll: true, sortBy: 'year', sortDirection: 'DESC' }, { output: 'selected', fields: 'ID, title' }, { output: 'raw', include: ['NOTE', 'GRAPH', 'BINARY'] }, { otherScope: '*' }]) {
 		await run('record', 'getAll', { collection, filters, returnAll: false, limit: 5, ...extra });
 	}
-	await run('record', 'search', { collection, searchText: 'desert', graphMatch: `(self:Book_${suffix})`, filters, limit: 3 });
+	await run('record', 'search', { collection, searchText: 'desert', graphMatch: `(self:Book_${suffix})`, withDerived: true, filters, limit: 3 });
 
 	const set = { field: [{ field: 'year', type: 'number', value: '1966' }] };
 	await run('record', 'update', { collection, recordId, set, unset: 'draft', changes: { note: 'n2', ifVersion: 1 } });
+	await run('record', 'update', { collection, recordId, changes: { graph: `SET self:Book_${suffix} MERGE (a:Author_${suffix} {name: 'H'}) CREATE (self)-[:BY]->(a)`, graphNoAuto: true } });
 	assert.equal((await run('record', 'update', { collection, selection: 'filter', filters, set }))[0].json.wouldAffect, 1);
 	await run('record', 'update', { collection, selection: 'filter', filters, set, dryRun: false, maxAffected: 1 });
 	await run('record', 'update', { collection, selection: 'all', set, dryRun: false, maxAffected: 1 });
@@ -116,7 +117,16 @@ test('every operation of the community set', async () => {
 	await run('index', 'rebuild', { collection, index: 'ix_y' });
 	await run('index', 'delete', { collection, index: 'ix_y' });
 
-	await run('graph', 'query', { cypher: `MATCH (b:Book_${suffix}) RETURN count(b) AS n` });
+	const [evStatus] = await run('evidence', 'status');
+	assert.ok(evStatus.json.evidence?.public_key);
+	const [checkpoint] = await run('evidence', 'checkpoint');
+	assert.ok(checkpoint.json.evidence?.checkpoint);
+	await run('evidence', 'check', { collectionName: name });
+	const [proved] = await run('evidence', 'proveRecord', { collection, recordId, withPayload: true });
+	assert.ok(proved.json.evidence?.proofs?.length);
+	await run('evidence', 'proveFind', { collection, filters, limit: 5, fields: 'ID, title', withPayload: false });
+
+	await run('graph', 'query', { cypher: `MATCH (b:Book_${suffix}) RETURN count(b) AS n`, withDerived: true });
 	await run('graph', 'write', { cypher: `MATCH (a:Author_${suffix}) SET a.seen = true`, force: true });
 	await run('graph', 'write', { cypher: `MATCH (a:Author_${suffix}) SET a.seen = true`, force: true, expect: '1' });
 
@@ -126,6 +136,28 @@ test('every operation of the community set', async () => {
 	await run('systemTable', 'getAll', { table: 'COLLECTIONS', filters: { filter: [{ field: 'name', operator: 'eq', value: name }] }, columns: 'name, records', limit: 3 });
 
 	await run('query', 'execute', { statement: `FIND IN ${name} WHERE DOC.year = $y`, parameters: '{"y":1966}' });
+
+	const disc = `${name}_disc`;
+	await run('collection', 'create', { name: disc });
+	const [d1] = await run('record', 'create', { collection: disc, document: '{"title":"A","author":"Ada"}', note: 'first', graph: '' });
+	await run('record', 'create', { collection: disc, document: '{"title":"B","author":"Ada"}', note: 'second', graph: `SET self:Item_${suffix}`, noAuto: true });
+	await run('record', 'create', { collection: disc, document: '{"title":"C","author":"Bob"}', note: 'third', graph: '' });
+	const insights = await run('discovery', 'discover', { collectionName: disc, kind: 'all', top: 5 });
+	const rules = await run('discovery', 'showRules', { collectionName: disc });
+	const insightId = insights.find((i) => i.json.id)?.json.id ?? rules.find((r) => r.json.path)?.json.path;
+	const rulePath = rules.find((r) => r.json.kind === 'entity')?.json.path ?? rules.find((r) => r.json.path)?.json.path;
+	assert.ok(insightId && rulePath, 'discovery produced no insight/rule to prove or pin');
+	await run('discovery', 'related', { collection: disc, recordId: d1.json.id, top: 5 });
+	await run('discovery', 'proveInsight', { collection: disc, insightId });
+	await run('discovery', 'deriveStatus');
+	await run('discovery', 'deriveRebuild', { collectionName: disc });
+	await run('discovery', 'pinRule', { collection: disc, rulePath });
+	await run('discovery', 'dropRule', { collection: disc, rulePath });
+	await run('discovery', 'regenerateGraph', { collectionName: disc });
+	await run('discovery', 'markSecret', { collection: disc, secretPath: 'author' });
+	await run('discovery', 'showSecrets', { collectionName: disc });
+	await run('discovery', 'unmarkSecret', { collection: disc, secretPath: 'author' });
+	await run('collection', 'delete', { collection: disc, confirm: disc });
 
 	const [token] = await run('token', 'create', { username: 'admin', expires: '2030-01-01T00:00:00Z' });
 	await run('token', 'getAll', {});
@@ -141,6 +173,8 @@ test('every operation of the community set', async () => {
 	await run('administration', 'changePassword', { username: 'admin', password: PASSWORD });
 
 	await run('record', 'delete', { collection, recordId });
+	const [absence] = await run('evidence', 'proveAbsence', { collection, recordId });
+	assert.ok(absence.json.evidence?.kind === 'absence');
 	await run('record', 'delete', { collection, selection: 'all' });
 });
 

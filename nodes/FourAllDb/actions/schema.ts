@@ -218,10 +218,24 @@ export const graphResource: Resource = {
 			value: 'query',
 			action: 'Query the graph',
 			description: 'Read the graph with Cypher (MATCH ... RETURN).',
-			properties: [cypher('e.g. MATCH (b:Book)-[:WRITTEN_BY]->(a:Author) RETURN a.name, count(b)')],
+			properties: [
+				cypher('e.g. MATCH (b:Book)-[:WRITTEN_BY]->(a:Author) RETURN a.name, count(b)'),
+				{
+					displayName: 'Use Derived Graph',
+					name: 'withDerived',
+					type: 'boolean',
+					default: false,
+					description:
+						'Whether the query also sees the HAS_FIELD links implied by active discovery rules',
+				},
+			],
 			run: async (ctx) => {
 				const p = new Params();
-				return rowItems(ctx, await ctx.send(p.statement(`CYPHER ${p.add(ctx.get('cypher'))}`)));
+				const derived = ctx.get('withDerived') ? ' WITH DERIVED' : '';
+				return rowItems(
+					ctx,
+					await ctx.send(p.statement(`CYPHER ${p.add(ctx.get('cypher'))}${derived}`)),
+				);
 			},
 		},
 		{

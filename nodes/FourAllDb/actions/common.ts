@@ -75,6 +75,21 @@ export function summaryItem(ctx: Ctx, r: Result): INodeExecutionData[] {
 	];
 }
 
+/** Outcome of an evidence or derived statement, keeping rows and the evidence bundle. */
+export function evidenceItem(ctx: Ctx, r: Result): INodeExecutionData[] {
+	return [
+		item(ctx, {
+			success: true,
+			...r.counts,
+			...(r.rows.length && { rows: r.rows }),
+			...(r.extra?.evidence && { evidence: r.extra.evidence as IDataObject }),
+			...(r.extra?.derived && { derived: r.extra.derived as IDataObject }),
+			...(r.summary && { summary: r.summary }),
+			...warned(r),
+		}),
+	];
+}
+
 /** Rows if there are any, else the summary. */
 export const anyItems = (ctx: Ctx, r: Result) =>
 	r.rows.length ? rowItems(ctx, r) : summaryItem(ctx, r);
