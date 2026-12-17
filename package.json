@@ -1,6 +1,6 @@
 {
   "name": "@apolosan/n8n-nodes-4alldb",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "n8n nodes for 4alldb: documents, semantic search, graph, evidence, discovery and binaries over its HTTP API",
   "license": "MIT",
   "homepage": "https://github.com/4alldb/n8n-nodes-4alldb#readme",
